@@ -33,6 +33,8 @@ export class PcapElement extends HTMLElement {
   private showFullscreenBtn: boolean = false;
   private fullscreenButton?: HTMLButtonElement;
   private _resizeHandler: (() => void) | null = null;
+  // iframe相关属性
+  private iframeElement?: HTMLIFrameElement;
 
   constructor() {
     super();
@@ -43,6 +45,7 @@ export class PcapElement extends HTMLElement {
     this.contentElement = document.createElement('div');
     this.errorElement = document.createElement('div');
     this.toggleButton = document.createElement('button');
+    this.iframeElement = document.createElement('iframe');
     // 获取国际化单例
     this.i18nManager = I18nManager.getInstance();
     // 创建渲染器
@@ -55,12 +58,33 @@ export class PcapElement extends HTMLElement {
 
   // 监听的属性列表，src为数据源，lang为语言，show-hex为是否显示16进制
   static get observedAttributes() {
-    return ['src', 'lang', 'enableHexToggle', 'showfullscreenbtn', 'useCanvas'];
+    return ['src', 'lang', 'enableHexToggle', 'showfullscreenbtn', 'useCanvas', 'useIframe', 'iframeCookies', 'iframeSandbox', 'iframeAllow', 'iframeReferrerPolicy'];
   }
 
   private get useCanvas(): boolean {
     const attr = this.getAttribute('useCanvas');
     return attr === 'true'; // 默认关闭
+  }
+
+  private get useIframeMode(): boolean {
+    const attr = this.getAttribute('useIframe');
+    return attr === 'true'; // 默认关闭
+  }
+
+  private get iframeCookiesValue(): string {
+    return this.getAttribute('iframeCookies') || '';
+  }
+
+  private get iframeSandboxValue(): string {
+    return this.getAttribute('iframeSandbox') || 'allow-scripts allow-same-origin';
+  }
+
+  private get iframeAllowValue(): string {
+    return this.getAttribute('iframeAllow') || '';
+  }
+
+  private get iframeReferrerPolicyValue(): string {
+    return this.getAttribute('iframeReferrerPolicy') || 'no-referrer-when-downgrade';
   }
 
   get showFullscreen() {
@@ -158,6 +182,24 @@ export class PcapElement extends HTMLElement {
       if (this.cachedPcapData) {
         await this.renderPcapData(this.cachedPcapData);
       }
+    } else if (name === 'useIframe' && oldValue !== newValue) {
+      await this.loadPcapData();
+    } else if (name === 'iframeCookies' && oldValue !== newValue) {
+      if (this.useIframeMode && this.iframeElement) {
+        await this.loadPcapData();
+      }
+    } else if (name === 'iframeSandbox' && oldValue !== newValue) {
+      if (this.iframeElement) {
+        this.iframeElement.sandbox.value = this.iframeSandboxValue;
+      }
+    } else if (name === 'iframeAllow' && oldValue !== newValue) {
+      if (this.iframeElement) {
+        this.iframeElement.allow = this.iframeAllowValue;
+      }
+    } else if (name === 'iframeReferrerPolicy' && oldValue !== newValue) {
+      if (this.iframeElement) {
+        this.iframeElement.referrerPolicy = this.iframeReferrerPolicyValue as ReferrerPolicy;
+      }
     }
   }
 
@@ -167,11 +209,6 @@ export class PcapElement extends HTMLElement {
     this.i18nManager.setLanguage(lang);
   }
 
-  // 根据show-hex属性设置显示模式
-  private updateDisplayMode() {
-    const showHex = this.getAttribute('show-hex');
-    this.displayMode = showHex === 'true' ? 'hex' : 'parsed';
-  }
 
   // 获取国际化文本
   private async getText(key: LanguageKey): Promise<string> {
@@ -477,6 +514,13 @@ export class PcapElement extends HTMLElement {
       .content, .parsed-content, .hex-content {
         position: static;
       }
+      .pcap-iframe {
+        width: 100%;
+        height: 400px;
+        border: none;
+        border-radius: 4px;
+        background: var(--bg-white);
+      }
       .fullscreen {
         position: fixed !important;
         top: 0; left: 0; right: 6px; bottom: 0;
@@ -521,6 +565,7 @@ export class PcapElement extends HTMLElement {
     this.setupLoadingElement();
     this.setupErrorElement();
     this.setupContentElement();
+    this.setupIframeElement();
     await this.setupToggleButton();
     await this.setupFullscreenButton();
     this.appendElementsToShadowRoot();
@@ -557,10 +602,37 @@ export class PcapElement extends HTMLElement {
     this.fullscreenButton.addEventListener('click', () => this.toggleFullscreen());
   }
 
+  private setupIframeElement() {
+    if (!this.iframeElement) return;
+    
+    this.iframeElement.className = 'pcap-iframe';
+    this.iframeElement.style.display = 'none';
+    this.iframeElement.style.width = '100%';
+    this.iframeElement.style.height = '400px';
+    this.iframeElement.style.border = 'none';
+    this.iframeElement.style.borderRadius = '4px';
+    
+    // 设置iframe属性
+    this.iframeElement.sandbox.value = this.iframeSandboxValue;
+    this.iframeElement.allow = this.iframeAllowValue;
+    this.iframeElement.referrerPolicy = this.iframeReferrerPolicyValue as ReferrerPolicy;
+    
+    // 监听iframe加载完成事件
+    this.iframeElement.addEventListener('load', () => {
+      this.handleIframeLoad();
+    });
+
+    // 监听iframe错误事件
+    this.iframeElement.addEventListener('error', () => {
+      this.handleIframeError();
+    });
+  }
+
   private appendElementsToShadowRoot() {
     this.shadow.appendChild(this.loadingElement);
     this.shadow.appendChild(this.errorElement);
     this.shadow.appendChild(this.contentElement);
+    this.shadow.appendChild(this.iframeElement!);
     this.shadow.appendChild(this.toggleButton);
     this.shadow.appendChild(this.fullscreenButton!);
   }
@@ -588,7 +660,7 @@ export class PcapElement extends HTMLElement {
     this.setDisplayMode(this.displayMode === 'parsed' ? 'hex' : 'parsed');
     await this.updateToggleButton();
     if (this.cachedPcapData) {
-      await this.renderCurrentMode(this.cachedPcapData);
+      this.renderCurrentMode(this.cachedPcapData);
     }
     this.toggleButton.disabled = false;
     this.toggleButton.classList.remove('loading');
@@ -620,6 +692,12 @@ export class PcapElement extends HTMLElement {
     if (!src || !src.trim() || /\{\{.*\}\}/.test(src)) {
       const errorText = await this.getText('errorNoSrc');
       this.showError(errorText);
+      return;
+    }
+
+    // 检查是否使用iframe模式
+    if (this.useIframeMode) {
+      await this.loadPcapDataWithIframe(src);
       return;
     }
   
@@ -654,6 +732,35 @@ export class PcapElement extends HTMLElement {
     }
   }
   
+  // 使用iframe加载PCAP数据
+  private async loadPcapDataWithIframe(src: string) {
+    if (!this.iframeElement) return;
+
+    try {
+      await this.showLoading();
+      
+      // 构建iframe的URL
+      let iframeUrl = src;
+      
+      // 如果提供了cookie，可以通过URL参数传递（适用于某些服务器端处理）
+      if (this.iframeCookiesValue) {
+        const separator = iframeUrl.includes('?') ? '&' : '?';
+        iframeUrl += `${separator}cookies=${encodeURIComponent(this.iframeCookiesValue)}`;
+      }
+
+      // 设置iframe的src
+      this.iframeElement.src = iframeUrl;
+      
+      // 显示iframe，隐藏其他内容
+      this.contentElement.style.display = 'none';
+      this.errorElement.style.display = 'none';
+      this.iframeElement.style.display = 'block';
+      
+    } catch (error) {
+      this.handleError(error);
+    }
+  }
+
   // 错误处理统一入口
   private async handleError(error: unknown) {
     let errorMessage = await this.getText('errorLoadFailed');
@@ -732,7 +839,7 @@ export class PcapElement extends HTMLElement {
       this.setDisplayMode('parsed');
     }
     try {
-      await this.renderCurrentMode(data);
+      this.renderCurrentMode(data);
     } catch (error) {
       console.error('渲染PCAP数据失败:', error);
       this.contentElement.style.display = 'none';
@@ -780,6 +887,62 @@ export class PcapElement extends HTMLElement {
       // 非全屏：方框图标
       this.fullscreenButton.innerHTML = '<svg width="16" height="16" viewBox="0 0 16 16"><rect x="3" y="3" width="10" height="10" rx="2" fill="none" stroke="#888" stroke-width="2"/></svg>';
     }
+  }
+
+  private handleIframeLoad() {
+    if (!this.iframeElement) return;
+    
+    // 隐藏加载状态，显示iframe
+    this.loadingElement.style.display = 'none';
+    this.iframeElement.style.display = 'block';
+    
+    // 设置cookie（如果提供了）
+    if (this.iframeCookiesValue) {
+      this.setIframeCookies();
+    }
+  }
+
+  // 设置iframe的cookie
+  private setIframeCookies() {
+    if (!this.iframeElement || !this.iframeCookiesValue) return;
+
+    try {
+      // 方法1：通过postMessage向iframe发送cookie信息
+      if (this.iframeElement.contentWindow) {
+        this.iframeElement.contentWindow.postMessage({
+          type: 'SET_COOKIES',
+          cookies: this.iframeCookiesValue
+        }, '*');
+      }
+
+      // 方法2：如果iframe是同源的，直接设置document.cookie
+      if (this.iframeElement.contentDocument) {
+        const cookies = this.parseCookies(this.iframeCookiesValue);
+        cookies.forEach(cookie => {
+          this.iframeElement!.contentDocument!.cookie = cookie;
+        });
+      }
+    } catch (error) {
+      console.warn('无法设置iframe cookie:', error);
+    }
+  }
+
+  // 解析cookie字符串
+  private parseCookies(cookieString: string): string[] {
+    // 支持多种cookie格式：
+    // 1. "name1=value1; name2=value2"
+    // 2. "name1=value1\nname2=value2"
+    // 3. "name1=value1,name2=value2"
+    return cookieString
+      .split(/[;\n,]/)
+      .map(cookie => cookie.trim())
+      .filter(cookie => cookie.length > 0);
+  }
+
+  // 处理iframe加载错误
+  private async handleIframeError() {
+    const errorText = await this.getText('errorLoadFailed');
+    this.showError(errorText || 'iframe加载失败');
   }
 }
 
