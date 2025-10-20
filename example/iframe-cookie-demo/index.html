@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>iframe Cookie 设置示例</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .section {
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .section h2 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 20px;
+        }
+
+        .section h3 {
+            color: #555;
+            margin: 15px 0 10px;
+            font-size: 16px;
+        }
+
+        .code-block {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 15px;
+            border-radius: 6px;
+            overflow-x: auto;
+            margin: 10px 0;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .demo-area {
+            margin-top: 20px;
+            padding: 20px;
+            background: white;
+            border-radius: 8px;
+            border: 2px dashed #667eea;
+        }
+
+        .control-panel {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .input-group {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+            font-weight: 500;
+            font-size: 14px;
+        }
+
+        .input-group input,
+        .input-group select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .input-group input:focus,
+        .input-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s;
+            margin-right: 10px;
+            margin-top: 5px;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #218838;
+        }
+
+        iframe {
+            width: 100%;
+            height: 400px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            margin-top: 15px;
+        }
+
+        .info-box {
+            background: #e7f3ff;
+            border-left: 4px solid #2196F3;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 4px;
+        }
+
+        .warning-box {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 4px;
+        }
+
+        .success-box {
+            background: #d4edda;
+            border-left: 4px solid #28a745;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 4px;
+        }
+
+        .cookie-list {
+            background: white;
+            padding: 15px;
+            border-radius: 6px;
+            margin-top: 10px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .cookie-item {
+            padding: 8px;
+            margin: 5px 0;
+            background: #f8f9fa;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 12px;
+        }
+
+        pre {
+            margin: 0;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🍪 iframe Cookie 设置完整指南</h1>
+            <p>演示如何为 iframe 设置和传递固定的 Cookie</p>
+        </div>
+
+        <div class="content">
+            <!-- 方法一：同源场景 -->
+            <div class="section">
+                <h2>方法一：同源场景 - 父页面设置 Cookie</h2>
+                <p>当 iframe 和父页面同源时，可以直接在父页面设置 cookie，iframe 会自动继承。</p>
+                
+                <h3>JavaScript 代码：</h3>
+                <div class="code-block">
+<pre>// 在父页面设置 cookie
+document.cookie = "username=admin; path=/; max-age=3600";
+document.cookie = "session_id=abc123xyz; path=/; max-age=3600";
+document.cookie = "theme=dark; path=/; max-age=3600";
+
+// iframe 会自动继承这些 cookie（同源情况下）</pre>
+                </div>
+
+                <div class="demo-area">
+                    <h3>实时演示：</h3>
+                    <div class="control-panel">
+                        <div class="input-group">
+                            <label>Cookie 名称：</label>
+                            <input type="text" id="cookieName1" placeholder="例如: username" value="username">
+                        </div>
+                        <div class="input-group">
+                            <label>Cookie 值：</label>
+                            <input type="text" id="cookieValue1" placeholder="例如: admin" value="admin">
+                        </div>
+                        <div class="input-group">
+                            <label>过期时间（秒）：</label>
+                            <input type="number" id="maxAge1" placeholder="3600" value="3600">
+                        </div>
+                    </div>
+                    <button class="btn btn-primary" onclick="setCookieMethod1()">设置 Cookie</button>
+                    <button class="btn btn-secondary" onclick="showCookies()">查看当前 Cookies</button>
+                    <button class="btn btn-success" onclick="loadIframe1()">加载同源 iframe</button>
+                    
+                    <div id="cookieDisplay1" class="cookie-list" style="display: none;">
+                        <strong>当前页面的 Cookies：</strong>
+                        <div id="cookieContent1"></div>
+                    </div>
+                    
+                    <iframe id="iframe1" style="display: none;"></iframe>
+                </div>
+
+                <div class="info-box">
+                    <strong>📝 说明：</strong>
+                    <ul style="margin: 10px 0 0 20px;">
+                        <li>同源策略：协议、域名、端口必须完全相同</li>
+                        <li>父页面设置的 cookie 会自动被同源 iframe 继承</li>
+                        <li>适用于本地开发或同一域名下的页面</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- 方法二：URL 参数传递 -->
+            <div class="section">
+                <h2>方法二：通过 URL 参数传递数据</h2>
+                <p>跨域场景下，可以通过 URL 参数传递数据，iframe 页面接收后自行设置 cookie。</p>
+                
+                <h3>JavaScript 代码：</h3>
+                <div class="code-block">
+<pre>// 父页面：构造带参数的 URL
+const cookieData = {
+    username: 'admin',
+    session: 'xyz123',
+    theme: 'dark'
+};
+const params = new URLSearchParams(cookieData);
+const iframeUrl = `target-page.html?${params.toString()}`;
+document.getElementById('myIframe').src = iframeUrl;
+
+// iframe 页面（target-page.html）：接收参数并设置 cookie
+const params = new URLSearchParams(window.location.search);
+params.forEach((value, key) => {
+    document.cookie = `${key}=${value}; path=/; max-age=3600`;
+});</pre>
+                </div>
+
+                <div class="demo-area">
+                    <h3>实时演示：</h3>
+                    <div class="control-panel">
+                        <div class="input-group">
+                            <label>目标 URL：</label>
+                            <input type="text" id="targetUrl" placeholder="例如: target-page.html" value="iframe-target.html">
+                        </div>
+                        <div class="input-group">
+                            <label>参数（JSON）：</label>
+                            <input type="text" id="urlParams" placeholder='{"key":"value"}' value='{"username":"admin","session":"xyz123"}'>
+                        </div>
+                    </div>
+                    <button class="btn btn-primary" onclick="loadIframeWithParams()">加载 iframe（带参数）</button>
+                    
+                    <div id="generatedUrl" class="info-box" style="display: none;">
+                        <strong>生成的 URL：</strong>
+                        <div id="urlContent" style="margin-top: 10px; word-break: break-all;"></div>
+                    </div>
+                    
+                    <iframe id="iframe2" style="display: none;"></iframe>
+                </div>
+
+                <div class="warning-box">
+                    <strong>⚠️ 注意：</strong>
+                    <ul style="margin: 10px 0 0 20px;">
+                        <li>URL 参数会显示在地址栏中，不适合传递敏感信息</li>
+                        <li>URL 长度有限制（通常约 2000 字符）</li>
+                        <li>需要 iframe 页面配合接收和设置 cookie</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- 方法三：postMessage 通信 -->
+            <div class="section">
+                <h2>方法三：使用 postMessage 跨域通信</h2>
+                <p>最安全的跨域方法，通过 postMessage API 在父页面和 iframe 之间传递数据。</p>
+                
+                <h3>JavaScript 代码：</h3>
+                <div class="code-block">
+<pre>// 父页面：发送消息给 iframe
+const iframe = document.getElementById('myIframe');
+const cookieData = {
+    action: 'setCookie',
+    cookies: {
+        username: 'admin',
+        session_id: 'xyz123'
+    }
+};
+
+iframe.addEventListener('load', () => {
+    iframe.contentWindow.postMessage(cookieData, 'https://target-domain.com');
+});
+
+// iframe 页面：接收消息并设置 cookie
+window.addEventListener('message', (event) => {
+    // 安全检查：验证来源
+    if (event.origin !== 'https://parent-domain.com') return;
+    
+    if (event.data.action === 'setCookie') {
+        Object.entries(event.data.cookies).forEach(([key, value]) => {
+            document.cookie = `${key}=${value}; path=/; max-age=3600`;
+        });
+        
+        // 回复父页面
+        event.source.postMessage({ status: 'success' }, event.origin);
+    }
+});</pre>
+                </div>
+
+                <div class="demo-area">
+                    <h3>实时演示：</h3>
+                    <div class="control-panel">
+                        <div class="input-group">
+                            <label>消息内容（JSON）：</label>
+                            <input type="text" id="messageData" placeholder='{"action":"setCookie"}' 
+                                   value='{"action":"setCookie","cookies":{"user":"admin","token":"abc123"}}'>
+                        </div>
+                    </div>
+                    <button class="btn btn-primary" onclick="sendMessageToIframe()">发送 postMessage</button>
+                    <button class="btn btn-success" onclick="loadIframe3()">加载 iframe（监听消息）</button>
+                    
+                    <div id="messageLog" class="success-box" style="display: none;">
+                        <strong>消息日志：</strong>
+                        <div id="logContent"></div>
+                    </div>
+                    
+                    <iframe id="iframe3" style="display: none;"></iframe>
+                </div>
+
+                <div class="success-box">
+                    <strong>✅ 优点：</strong>
+                    <ul style="margin: 10px 0 0 20px;">
+                        <li>最安全的跨域通信方式</li>
+                        <li>支持双向通信</li>
+                        <li>可以传递复杂的数据结构</li>
+                        <li>浏览器原生支持，无需第三方库</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- 方法四：服务器端设置 -->
+            <div class="section">
+                <h2>方法四：服务器端响应头设置 Cookie</h2>
+                <p>由服务器在 HTTP 响应头中设置 Set-Cookie，这是最标准和推荐的方法。</p>
+                
+                <h3>服务器端代码示例（Node.js/Express）：</h3>
+                <div class="code-block">
+<pre>// Express 服务器设置 cookie
+app.get('/iframe-page', (req, res) => {
+    // 设置多个 cookie
+    res.cookie('username', 'admin', {
+        maxAge: 3600000,  // 1小时
+        httpOnly: true,    // 防止 XSS
+        secure: true,      // 仅 HTTPS
+        sameSite: 'none'   // 允许跨站点
+    });
+    
+    res.cookie('session_id', 'xyz123', {
+        maxAge: 3600000,
+        httpOnly: true,
+        secure: true,
+        sameSite: 'none'
+    });
+    
+    res.sendFile('iframe-content.html');
+});</pre>
+                </div>
+
+                <h3>PHP 示例：</h3>
+                <div class="code-block">
+<pre>&lt;?php
+// PHP 设置 cookie
+setcookie("username", "admin", [
+    'expires' => time() + 3600,
+    'path' => '/',
+    'domain' => '.example.com',
+    'secure' => true,
+    'httponly' => true,
+    'samesite' => 'None'
+]);
+
+setcookie("session_id", "xyz123", [
+    'expires' => time() + 3600,
+    'path' => '/',
+    'secure' => true,
+    'httponly' => true,
+    'samesite' => 'None'
+]);
+?&gt;</pre>
+                </div>
+
+                <div class="info-box">
+                    <strong>🔐 Cookie 属性说明：</strong>
+                    <ul style="margin: 10px 0 0 20px;">
+                        <li><strong>HttpOnly</strong>: 防止 JavaScript 访问，增强安全性</li>
+                        <li><strong>Secure</strong>: 仅通过 HTTPS 传输</li>
+                        <li><strong>SameSite</strong>: 
+                            <ul style="margin-left: 20px;">
+                                <li>None - 允许跨站点（需配合 Secure）</li>
+                                <li>Lax - 部分跨站点请求允许</li>
+                                <li>Strict - 仅同站点</li>
+                            </ul>
+                        </li>
+                        <li><strong>Domain</strong>: 指定 cookie 的域</li>
+                        <li><strong>Path</strong>: 指定 cookie 的路径</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- 最佳实践 -->
+            <div class="section">
+                <h2>🎯 最佳实践和选择建议</h2>
+                
+                <div class="warning-box">
+                    <h3>场景选择：</h3>
+                    <ol style="margin: 10px 0 0 20px;">
+                        <li><strong>同源场景</strong>：使用方法一（父页面直接设置）</li>
+                        <li><strong>跨域但可控制 iframe 页面</strong>：使用方法三（postMessage）</li>
+                        <li><strong>需要服务器认证</strong>：使用方法四（服务器端设置）</li>
+                        <li><strong>简单数据传递</strong>：使用方法二（URL 参数），但避免敏感信息</li>
+                    </ol>
+                </div>
+
+                <div class="success-box">
+                    <h3>安全建议：</h3>
+                    <ul style="margin: 10px 0 0 20px;">
+                        <li>✅ 敏感 cookie 使用 HttpOnly 和 Secure 标志</li>
+                        <li>✅ 跨域场景使用 SameSite=None + Secure</li>
+                        <li>✅ postMessage 时验证 origin</li>
+                        <li>✅ 设置合理的过期时间</li>
+                        <li>⛔ 不要在 URL 中传递敏感信息</li>
+                        <li>⛔ 不要使用过于宽泛的 Domain 设置</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 方法一：同源场景设置 cookie
+        function setCookieMethod1() {
+            const name = document.getElementById('cookieName1').value;
+            const value = document.getElementById('cookieValue1').value;
+            const maxAge = document.getElementById('maxAge1').value;
+            
+            if (!name || !value) {
+                alert('请输入 cookie 名称和值');
+                return;
+            }
+            
+            document.cookie = `${name}=${value}; path=/; max-age=${maxAge}`;
+            alert(`Cookie 已设置: ${name}=${value}`);
+            showCookies();
+        }
+
+        function showCookies() {
+            const cookieDisplay = document.getElementById('cookieDisplay1');
+            const cookieContent = document.getElementById('cookieContent1');
+            
+            const cookies = document.cookie.split(';').map(c => c.trim()).filter(c => c);
+            
+            if (cookies.length === 0) {
+                cookieContent.innerHTML = '<div class="cookie-item">暂无 cookie</div>';
+            } else {
+                cookieContent.innerHTML = cookies.map(cookie => 
+                    `<div class="cookie-item">${cookie}</div>`
+                ).join('');
+            }
+            
+            cookieDisplay.style.display = 'block';
+        }
+
+        function loadIframe1() {
+            const iframe = document.getElementById('iframe1');
+            // 创建一个简单的同源页面
+            iframe.srcdoc = `
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <style>
+                        body { font-family: Arial; padding: 20px; background: #f0f0f0; }
+                        .cookie-info { background: white; padding: 15px; border-radius: 8px; margin: 10px 0; }
+                    </style>
+                </head>
+                <body>
+                    <h2>iframe 内容</h2>
+                    <div class="cookie-info">
+                        <strong>iframe 可访问的 Cookies：</strong>
+                        <div id="iframeCookies"></div>
+                    </div>
+                    <script>
+                        const cookies = document.cookie.split(';').map(c => c.trim()).filter(c => c);
+                        const display = document.getElementById('iframeCookies');
+                        if (cookies.length === 0) {
+                            display.innerHTML = '<p>暂无 cookie（请先在父页面设置）</p>';
+                        } else {
+                            display.innerHTML = cookies.map(c => '<p>' + c + '</p>').join('');
+                        }
+                    <\/script>
+                </body>
+                </html>
+            `;
+            iframe.style.display = 'block';
+        }
+
+        // 方法二：URL 参数传递
+        function loadIframeWithParams() {
+            const targetUrl = document.getElementById('targetUrl').value;
+            const paramsJson = document.getElementById('urlParams').value;
+            
+            try {
+                const params = JSON.parse(paramsJson);
+                const urlParams = new URLSearchParams(params);
+                const fullUrl = `${targetUrl}?${urlParams.toString()}`;
+                
+                document.getElementById('urlContent').textContent = fullUrl;
+                document.getElementById('generatedUrl').style.display = 'block';
+                
+                const iframe = document.getElementById('iframe2');
+                // 创建目标页面
+                iframe.srcdoc = `
+                    <!DOCTYPE html>
+                    <html>
+                    <head>
+                        <style>
+                            body { font-family: Arial; padding: 20px; background: #e8f5e9; }
+                            .param-info { background: white; padding: 15px; border-radius: 8px; margin: 10px 0; }
+                        </style>
+                    </head>
+                    <body>
+                        <h2>iframe 页面（接收参数）</h2>
+                        <div class="param-info">
+                            <strong>接收到的参数：</strong>
+                            <div id="params"></div>
+                        </div>
+                        <div class="param-info">
+                            <strong>已设置的 Cookies：</strong>
+                            <div id="cookies"></div>
+                        </div>
+                        <script>
+                            // 模拟接收 URL 参数并设置 cookie
+                            const urlParams = new URLSearchParams('${urlParams.toString()}');
+                            const paramsDiv = document.getElementById('params');
+                            const cookiesDiv = document.getElementById('cookies');
+                            
+                            let paramHtml = '<ul>';
+                            urlParams.forEach((value, key) => {
+                                paramHtml += '<li>' + key + ' = ' + value + '</li>';
+                                // 设置 cookie
+                                document.cookie = key + '=' + value + '; path=/; max-age=3600';
+                            });
+                            paramHtml += '</ul>';
+                            paramsDiv.innerHTML = paramHtml;
+                            
+                            // 显示设置的 cookies
+                            const cookies = document.cookie.split(';').map(c => c.trim()).filter(c => c);
+                            if (cookies.length === 0) {
+                                cookiesDiv.innerHTML = '<p>暂无 cookie</p>';
+                            } else {
+                                cookiesDiv.innerHTML = '<ul>' + cookies.map(c => '<li>' + c + '</li>').join('') + '</ul>';
+                            }
+                        <\/script>
+                    </body>
+                    </html>
+                `;
+                iframe.style.display = 'block';
+                
+            } catch (e) {
+                alert('参数格式错误，请输入有效的 JSON: ' + e.message);
+            }
+        }
+
+        // 方法三：postMessage
+        let iframe3Loaded = false;
+
+        function loadIframe3() {
+            const iframe = document.getElementById('iframe3');
+            iframe.srcdoc = `
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <style>
+                        body { font-family: Arial; padding: 20px; background: #fff3e0; }
+                        .message-info { background: white; padding: 15px; border-radius: 8px; margin: 10px 0; }
+                        .log { background: #f5f5f5; padding: 10px; border-radius: 4px; margin: 5px 0; font-family: monospace; font-size: 12px; }
+                    </style>
+                </head>
+                <body>
+                    <h2>iframe 页面（监听 postMessage）</h2>
+                    <div class="message-info">
+                        <strong>消息日志：</strong>
+                        <div id="messageLog"></div>
+                    </div>
+                    <div class="message-info">
+                        <strong>设置的 Cookies：</strong>
+                        <div id="cookieDisplay"></div>
+                    </div>
+                    <script>
+                        const logDiv = document.getElementById('messageLog');
+                        const cookieDiv = document.getElementById('cookieDisplay');
+                        
+                        function addLog(message) {
+                            const logEntry = document.createElement('div');
+                            logEntry.className = 'log';
+                            logEntry.textContent = new Date().toLocaleTimeString() + ': ' + message;
+                            logDiv.appendChild(logEntry);
+                        }
+                        
+                        addLog('iframe 已加载，等待消息...');
+                        
+                        window.addEventListener('message', (event) => {
+                            addLog('收到消息来自: ' + event.origin);
+                            addLog('消息内容: ' + JSON.stringify(event.data));
+                            
+                            if (event.data.action === 'setCookie' && event.data.cookies) {
+                                Object.entries(event.data.cookies).forEach(([key, value]) => {
+                                    document.cookie = key + '=' + value + '; path=/; max-age=3600';
+                                    addLog('设置 cookie: ' + key + '=' + value);
+                                });
+                                
+                                // 显示所有 cookies
+                                const cookies = document.cookie.split(';').map(c => c.trim()).filter(c => c);
+                                cookieDiv.innerHTML = cookies.length > 0 
+                                    ? '<ul>' + cookies.map(c => '<li>' + c + '</li>').join('') + '</ul>'
+                                    : '<p>暂无 cookie</p>';
+                                
+                                // 回复父页面
+                                event.source.postMessage({ status: 'success', message: 'Cookies 已设置' }, event.origin);
+                            }
+                        });
+                        
+                        // 通知父页面已准备好
+                        window.parent.postMessage({ status: 'ready' }, '*');
+                    <\/script>
+                </body>
+                </html>
+            `;
+            iframe.style.display = 'block';
+            iframe3Loaded = true;
+            
+            document.getElementById('messageLog').style.display = 'block';
+            document.getElementById('logContent').innerHTML = '<div class="log">iframe 已加载，准备接收消息</div>';
+        }
+
+        function sendMessageToIframe() {
+            if (!iframe3Loaded) {
+                alert('请先点击"加载 iframe"按钮');
+                return;
+            }
+            
+            const messageData = document.getElementById('messageData').value;
+            
+            try {
+                const data = JSON.parse(messageData);
+                const iframe = document.getElementById('iframe3');
+                
+                iframe.contentWindow.postMessage(data, '*');
+                
+                const logContent = document.getElementById('logContent');
+                const logEntry = document.createElement('div');
+                logEntry.className = 'log';
+                logEntry.textContent = new Date().toLocaleTimeString() + ': 已发送消息 - ' + messageData;
+                logContent.appendChild(logEntry);
+                
+            } catch (e) {
+                alert('消息格式错误，请输入有效的 JSON: ' + e.message);
+            }
+        }
+
+        // 监听来自 iframe 的回复
+        window.addEventListener('message', (event) => {
+            const logContent = document.getElementById('logContent');
+            if (logContent && event.data.status) {
+                const logEntry = document.createElement('div');
+                logEntry.className = 'log';
+                logEntry.style.background = '#d4edda';
+                logEntry.textContent = new Date().toLocaleTimeString() + ': iframe 回复 - ' + JSON.stringify(event.data);
+                logContent.appendChild(logEntry);
+            }
+        });
+
+        // 页面加载时显示当前 cookies
+        window.addEventListener('load', () => {
+            console.log('页面已加载');
+        });
+    </script>
+</body>
+</html>
