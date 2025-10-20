@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PCAP-Element Cookie 功能演示</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+        }
+        h2 {
+            color: #666;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 10px;
+        }
+        .demo-section {
+            margin: 20px 0;
+            padding: 15px;
+            background: #f9f9f9;
+            border-radius: 5px;
+            border-left: 4px solid #007bff;
+        }
+        .code-block {
+            background: #f4f4f4;
+            padding: 10px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            margin: 10px 0;
+            overflow-x: auto;
+        }
+        .cookie-input {
+            width: 100%;
+            padding: 8px;
+            margin: 10px 0;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        .btn {
+            background: #007bff;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        .btn:hover {
+            background: #0056b3;
+        }
+        .info-box {
+            background: #e7f3ff;
+            border: 1px solid #b3d9ff;
+            padding: 15px;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+        .warning-box {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            padding: 15px;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🍪 PCAP-Element Cookie 功能演示</h1>
+        
+        <div class="info-box">
+            <h3>📋 功能说明</h3>
+            <p>PCAP-Element 现在支持通过 <code>cookie</code> 属性设置请求时携带的Cookie，这对于需要认证的PCAP文件非常有用。</p>
+        </div>
+
+        <div class="demo-section">
+            <h2>🔧 基本用法</h2>
+            <p>使用 <code>cookie</code> 属性设置请求时携带的Cookie：</p>
+            <div class="code-block">
+&lt;pcap-element 
+    src="/your-file.pcap" 
+    cookie="sessionId=abc123; authToken=xyz789"&gt;
+&lt;/pcap-element&gt;
+            </div>
+        </div>
+
+        <div class="demo-section">
+            <h2>🧪 交互式演示</h2>
+            <p>在下面的输入框中输入Cookie值，然后点击"应用Cookie"按钮：</p>
+            
+            <label for="cookieInput">Cookie 值：</label>
+            <input type="text" id="cookieInput" class="cookie-input" 
+                   placeholder="例如: sessionId=abc123; authToken=xyz789"
+                   value="sessionId=demo123; authToken=demo456">
+            
+            <button class="btn" onclick="applyCookie()">应用 Cookie</button>
+            <button class="btn" onclick="clearCookie()">清除 Cookie</button>
+            
+            <div id="pcapContainer">
+                <pcap-element id="pcapElement" 
+                    src="/sample-data/session.pcap" 
+                    enableHexToggle="true" 
+                    showFullscreenBtn="true"
+                    lang="zh-cn">
+                </pcap-element>
+            </div>
+        </div>
+
+        <div class="demo-section">
+            <h2>💡 使用场景</h2>
+            <ul>
+                <li><strong>身份认证：</strong>携带用户会话Cookie访问受保护的PCAP文件</li>
+                <li><strong>API密钥：</strong>通过Cookie传递API密钥进行文件访问</li>
+                <li><strong>权限控制：</strong>根据用户权限设置不同的访问Cookie</li>
+                <li><strong>跨域请求：</strong>在跨域场景下携带必要的认证信息</li>
+            </ul>
+        </div>
+
+        <div class="demo-section">
+            <h2>⚠️ 注意事项</h2>
+            <div class="warning-box">
+                <ul>
+                    <li>Cookie格式必须符合HTTP Cookie标准</li>
+                    <li>多个Cookie使用分号(;)分隔</li>
+                    <li>确保目标服务器支持Cookie认证</li>
+                    <li>注意Cookie的安全性和隐私保护</li>
+                    <li>某些浏览器可能对第三方Cookie有限制</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="demo-section">
+            <h2>🔍 技术实现</h2>
+            <p>PCAP-Element 在发送请求时会：</p>
+            <ol>
+                <li>解析 <code>cookie</code> 属性中的Cookie字符串</li>
+                <li>将Cookie设置到 <code>document.cookie</code></li>
+                <li>在fetch请求中设置 <code>credentials: 'include'</code></li>
+                <li>确保Cookie随请求一起发送到服务器</li>
+            </ol>
+        </div>
+    </div>
+
+    <!-- 引入PCAP-Element库 -->
+    <script type="module" src="../dist/pcap-element.esm.min.js"></script>
+    
+    <script>
+        function applyCookie() {
+            const cookieInput = document.getElementById('cookieInput');
+            const pcapElement = document.getElementById('pcapElement');
+            const cookieValue = cookieInput.value.trim();
+            
+            if (cookieValue) {
+                // 设置cookie属性
+                pcapElement.setAttribute('cookie', cookieValue);
+                
+                // 显示成功消息
+                showMessage('Cookie已应用: ' + cookieValue, 'success');
+            } else {
+                showMessage('请输入有效的Cookie值', 'error');
+            }
+        }
+        
+        function clearCookie() {
+            const pcapElement = document.getElementById('pcapElement');
+            const cookieInput = document.getElementById('cookieInput');
+            
+            // 移除cookie属性
+            pcapElement.removeAttribute('cookie');
+            cookieInput.value = '';
+            
+            showMessage('Cookie已清除', 'info');
+        }
+        
+        function showMessage(message, type) {
+            // 创建消息元素
+            const messageDiv = document.createElement('div');
+            messageDiv.textContent = message;
+            messageDiv.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                padding: 10px 20px;
+                border-radius: 4px;
+                color: white;
+                font-weight: bold;
+                z-index: 1000;
+                ${type === 'success' ? 'background: #28a745;' : 
+                  type === 'error' ? 'background: #dc3545;' : 
+                  'background: #17a2b8;'}
+            `;
+            
+            document.body.appendChild(messageDiv);
+            
+            // 3秒后移除消息
+            setTimeout(() => {
+                if (messageDiv.parentNode) {
+                    messageDiv.parentNode.removeChild(messageDiv);
+                }
+            }, 3000);
+        }
+        
+        // 页面加载完成后的初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('PCAP-Element Cookie 演示页面已加载');
+        });
+    </script>
+</body>
+</html>

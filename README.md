@@ -65,6 +65,9 @@ import 'pcap-element/dist/pcap-element.esm.min.js';
 
 <!-- 启用全屏按钮 -->
 <pcap-element src="/your-file.pcap" showFullscreenBtn></pcap-element>
+
+<!-- 设置Cookie用于认证 -->
+<pcap-element src="/your-file.pcap" cookie="sessionId=abc123; authToken=xyz789"></pcap-element>
 ```
 
 ### 3. 支持CDN方式 | CDN Usage
@@ -87,6 +90,7 @@ import 'pcap-element/dist/pcap-element.esm.min.js';
 | enableHexToggle | boolean | false | 是否显示切换按钮（布尔属性，控制能否切换16进制/解析模式）|
 | showFullscreenBtn | boolean | false | 是否显示全屏按钮（布尔属性，显示右上角全屏/恢复按钮）|
 | useCanvas      | boolean | false    | 是否启用大文件canvas分段渲染（仅设置为'true'时生效） |
+| cookie         | string  | -        | 设置请求时携带的Cookie（用于需要认证的PCAP文件） |
 
 ### 事件 | Events
 
@@ -134,6 +138,7 @@ import type { PcapPacket, PcapData } from 'pcap-element/dist/pcap-element.d.ts';
 | enableHexToggle| boolean | false    | 是否显示16进制切换按钮 |
 | showFullscreenBtn | boolean | false | 是否显示全屏按钮 |
 | useCanvas      | boolean | false    | 是否启用大文件canvas分段渲染（仅设置为'true'时生效） |
+| cookie         | string  | -        | 设置请求时携带的Cookie（用于需要认证的PCAP文件） |
 
 ## 使用示例
 
@@ -143,6 +148,9 @@ import type { PcapPacket, PcapData } from 'pcap-element/dist/pcap-element.d.ts';
 
 <!-- 启用大文件canvas分段渲染 -->
 <pcap-element src="demo.pcap" useCanvas="true"></pcap-element>
+
+<!-- 设置Cookie用于认证 -->
+<pcap-element src="demo.pcap" cookie="sessionId=abc123; authToken=xyz789"></pcap-element>
 ```
 
 ## FAQ
@@ -204,13 +212,21 @@ import type { PcapPacket, PcapData } from 'pcap-element/dist/pcap-element.d.ts';
 
 - Use the `enableHexToggle` attribute: `enableHexToggle` shows the toggle button, allowing users to switch between hex/parsed mode. If not set, always parsed mode.
 
-### 6. 如何显示全屏按钮？
+### 6. How to use cookies for authentication?
+
+- Use the `cookie` attribute to set cookies that will be sent with the PCAP file request: `<pcap-element src="file.pcap" cookie="sessionId=abc123; authToken=xyz789"></pcap-element>`
+
+### 7. 如何显示全屏按钮？
 
 - 使用`showFullscreenBtn`属性：`showFullscreenBtn`显示右上角全屏/恢复按钮，点击可切换全屏和普通模式
 
-### 6. How to show the fullscreen button?
+### 7. How to show the fullscreen button?
 
 - Use the `showFullscreenBtn` attribute: `showFullscreenBtn` shows the fullscreen/exit button at the top right, allowing users to toggle fullscreen mode.
+
+### 7. How to use cookies for authentication?
+
+- Use the `cookie` attribute to set cookies that will be sent with the PCAP file request: `<pcap-element src="file.pcap" cookie="sessionId=abc123; authToken=xyz789"></pcap-element>`
 
 ## 🤝 贡献 | Contributing
 

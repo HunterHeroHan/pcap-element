@@ -33,6 +33,7 @@ export class PcapElement extends HTMLElement {
   private showFullscreenBtn: boolean = false;
   private fullscreenButton?: HTMLButtonElement;
   private _resizeHandler: (() => void) | null = null;
+  private cookie: string = '';
 
   constructor() {
     super();
@@ -55,12 +56,16 @@ export class PcapElement extends HTMLElement {
 
   // 监听的属性列表，src为数据源，lang为语言，show-hex为是否显示16进制
   static get observedAttributes() {
-    return ['src', 'lang', 'enableHexToggle', 'showfullscreenbtn', 'useCanvas'];
+    return ['src', 'lang', 'enableHexToggle', 'showfullscreenbtn', 'useCanvas', 'cookie'];
   }
 
   private get useCanvas(): boolean {
     const attr = this.getAttribute('useCanvas');
     return attr === 'true'; // 默认关闭
+  }
+
+  private get cookieValue(): string {
+    return this.getAttribute('cookie') || '';
   }
 
   get showFullscreen() {
@@ -158,6 +163,12 @@ export class PcapElement extends HTMLElement {
       if (this.cachedPcapData) {
         await this.renderPcapData(this.cachedPcapData);
       }
+    } else if (name === 'cookie' && oldValue !== newValue) {
+      this.cookie = this.cookieValue;
+      // 如果当前有数据，重新加载以应用新的cookie
+      if (this.cachedPcapData) {
+        await this.loadPcapData();
+      }
     }
   }
 
@@ -165,6 +176,30 @@ export class PcapElement extends HTMLElement {
   private updateLanguage() {
     const lang = this.getAttribute('lang') || 'zh-cn';
     this.i18nManager.setLanguage(lang);
+  }
+
+  // 设置cookie到document
+  private setCookie(cookieString: string) {
+    if (!cookieString) return;
+    
+    // 解析cookie字符串并设置到document
+    const cookies = cookieString.split(';');
+    cookies.forEach(cookie => {
+      const trimmedCookie = cookie.trim();
+      if (trimmedCookie) {
+        document.cookie = trimmedCookie;
+      }
+    });
+  }
+
+  // 从URL参数中提取cookie值
+  private extractCookieFromUrl(url: string): string {
+    try {
+      const urlObj = new URL(url);
+      return urlObj.searchParams.get('cookie') || '';
+    } catch {
+      return '';
+    }
   }
 
   // 根据show-hex属性设置显示模式
@@ -622,6 +657,14 @@ export class PcapElement extends HTMLElement {
       this.showError(errorText);
       return;
     }
+
+    // 更新cookie值
+    this.cookie = this.cookieValue;
+    
+    // 如果设置了cookie，先设置到document
+    if (this.cookie) {
+      this.setCookie(this.cookie);
+    }
   
     const controller = new AbortController();
     const { signal } = controller;
@@ -632,7 +675,19 @@ export class PcapElement extends HTMLElement {
       // 设置超时控制器
       const timeoutId = setTimeout(() => controller.abort(), 30000); // 30秒超时
   
-      const response = await fetch(src, { signal });
+      // 构建fetch选项，包含cookie支持
+      const fetchOptions: RequestInit = { signal };
+      
+      // 如果设置了cookie属性，添加到请求头中
+      if (this.cookieValue) {
+        fetchOptions.headers = {
+          'Cookie': this.cookieValue
+        };
+        // 同时设置credentials为include以确保cookie被发送
+        fetchOptions.credentials = 'include';
+      }
+
+      const response = await fetch(src, fetchOptions);
       clearTimeout(timeoutId);
   
       if (!response.ok) {
