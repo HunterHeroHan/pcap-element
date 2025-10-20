@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>pcap-element iframe Cookie 使用示例</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .section {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin: 15px 0;
+            flex-wrap: wrap;
+        }
+        button {
+            padding: 10px 20px;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        .code-block {
+            background: #f4f4f4;
+            padding: 15px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            overflow-x: auto;
+            margin: 10px 0;
+        }
+        .info-box {
+            background: #e7f3ff;
+            border: 1px solid #b3d9ff;
+            color: #0066cc;
+            padding: 12px;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+        .warning-box {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            color: #856404;
+            padding: 12px;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="section">
+        <h1>pcap-element iframe Cookie 使用指南</h1>
+        <p>本示例演示如何在 pcap-element 中集成 iframe 功能，并为 iframe 设置固定的 cookie。</p>
+        
+        <div class="info-box">
+            <strong>功能特点：</strong>
+            <ul>
+                <li>支持多种 cookie 设置方式：直接设置、URL 参数、postMessage</li>
+                <li>自动管理 cookie 生命周期</li>
+                <li>支持跨域和同域场景</li>
+                <li>提供完整的 API 接口</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="section">
+        <h2>基本使用方法</h2>
+        
+        <h3>1. 通过 HTML 属性配置</h3>
+        <div class="code-block">
+&lt;!-- 基本 iframe 配置 --&gt;
+&lt;pcap-iframe-element 
+    src="sample-data/http-packets.pcap"
+    enable-iframe="true"
+    iframe-src="https://httpbin.org/cookies"
+    iframe-cookies='{"auth_token":"fixed-token-12345","user_id":"demo-user"}'
+    iframe-method="cookie"&gt;
+&lt;/pcap-iframe-element&gt;
+
+&lt;!-- 使用 URL 参数方式 --&gt;
+&lt;pcap-iframe-element 
+    src="sample-data/session.pcap"
+    enable-iframe="true"
+    iframe-src="https://example.com/api/data"
+    iframe-cookies='{"session_id":"abc123","api_key":"key456"}'
+    iframe-method="urlParams"&gt;
+&lt;/pcap-iframe-element&gt;
+
+&lt;!-- 使用 postMessage 方式 --&gt;
+&lt;pcap-iframe-element 
+    src="sample-data/smtp.pcap"
+    enable-iframe="true"
+    iframe-src="https://another-domain.com/viewer"
+    iframe-cookies='[{"name":"token","value":"xyz789","maxAge":7200}]'
+    iframe-method="postMessage"&gt;
+&lt;/pcap-iframe-element&gt;
+        </div>
+
+        <h3>2. 通过 JavaScript API 配置</h3>
+        <div class="code-block">
+// 获取元素实例
+const pcapElement = document.querySelector('pcap-iframe-element');
+
+// 设置单个 cookie
+pcapElement.setIframeCookie('auth_token', 'new-token-value', {
+    maxAge: 3600,
+    sameSite: 'Lax'
+});
+
+// 获取当前所有 cookies
+const cookies = pcapElement.getIframeCookies();
+console.log('当前 cookies:', cookies);
+
+// 清除特定 cookie
+pcapElement.clearIframeCookie('auth_token');
+
+// 清除所有 cookies
+pcapElement.clearAllIframeCookies();
+        </div>
+    </div>
+
+    <div class="section">
+        <h2>实际演示</h2>
+        
+        <div class="controls">
+            <button onclick="createBasicExample()">创建基本示例</button>
+            <button onclick="createUrlParamsExample()">URL 参数示例</button>
+            <button onclick="createPostMessageExample()">PostMessage 示例</button>
+            <button onclick="updateCookies()">更新 Cookies</button>
+            <button onclick="showCurrentCookies()">显示当前 Cookies</button>
+            <button onclick="clearAllExamples()">清除所有示例</button>
+        </div>
+
+        <div id="demo-container"></div>
+
+        <div class="warning-box">
+            <strong>注意：</strong> 由于浏览器安全策略限制，某些跨域操作可能无法正常工作。
+            建议在实际项目中配置适当的 CORS 策略。
+        </div>
+    </div>
+
+    <div class="section">
+        <h2>高级配置选项</h2>
+        
+        <h3>Cookie 配置参数</h3>
+        <div class="code-block">
+interface CookieConfig {
+    name: string;           // Cookie 名称
+    value: string;          // Cookie 值
+    domain?: string;        // 域名
+    path?: string;          // 路径，默认 "/"
+    maxAge?: number;        // 过期时间（秒），默认 3600
+    secure?: boolean;       // 是否仅 HTTPS
+    sameSite?: 'Strict' | 'Lax' | 'None';  // 同站策略，默认 'Lax'
+}
+        </div>
+
+        <h3>支持的设置方法</h3>
+        <ul>
+            <li><strong>cookie</strong>: 直接设置到当前域的 cookie（适用于同域场景）</li>
+            <li><strong>urlParams</strong>: 将 cookie 数据作为 URL 参数传递（兼容性最好）</li>
+            <li><strong>postMessage</strong>: 通过消息传递给 iframe（适用于跨域场景）</li>
+        </ul>
+    </div>
+
+    <div class="section">
+        <h2>iframe 内部接收脚本</h2>
+        <p>如果使用 postMessage 方式，iframe 内部需要添加以下脚本来接收 cookie 数据：</p>
+        
+        <div class="code-block">
+&lt;script&gt;
+// iframe 内部接收 cookie 数据的脚本
+window.addEventListener('message', function(event) {
+    if (event.data?.type === 'IFRAME_COOKIE_DATA') {
+        console.log('收到 cookie 数据:', event.data);
+        
+        // 处理 cookie 数据
+        if (event.data.cookies && Array.isArray(event.data.cookies)) {
+            event.data.cookies.forEach(function(cookie) {
+                // 设置 cookie 或存储到 localStorage
+                try {
+                    var cookieString = cookie.name + '=' + cookie.value;
+                    if (cookie.path) cookieString += '; path=' + cookie.path;
+                    if (cookie.maxAge) cookieString += '; max-age=' + cookie.maxAge;
+                    
+                    document.cookie = cookieString;
+                    console.log('已设置 cookie:', cookie.name);
+                } catch (error) {
+                    // 如果设置 cookie 失败，存储到 localStorage
+                    localStorage.setItem('cookie_' + cookie.name, cookie.value);
+                }
+            });
+            
+            // 发送确认消息
+            event.source.postMessage({
+                type: 'IFRAME_COOKIE_RECEIVED',
+                success: true
+            }, event.origin);
+        }
+    }
+});
+&lt;/script&gt;
+        </div>
+    </div>
+
+    <!-- 引入必要的脚本 -->
+    <script type="module">
+        // 这里应该引入实际的 pcap-iframe-element 模块
+        // import './src/pcap-iframe-element.js';
+        
+        // 由于这是演示页面，我们模拟一些功能
+        console.log('pcap-iframe-element 演示页面已加载');
+    </script>
+
+    <script>
+        // 演示函数
+        function createBasicExample() {
+            const container = document.getElementById('demo-container');
+            container.innerHTML = `
+                <h4>基本 Cookie 设置示例</h4>
+                <div style="border: 1px solid #ddd; padding: 15px; border-radius: 4px; margin: 10px 0;">
+                    <p><strong>配置：</strong> 直接设置 cookie 方式</p>
+                    <p><strong>Cookie：</strong> auth_token=fixed-token-12345, user_id=demo-user</p>
+                    <div style="background: #f8f9fa; padding: 10px; border-radius: 4px; font-family: monospace; font-size: 12px;">
+                        &lt;pcap-iframe-element 
+                            src="sample-data/http-packets.pcap"
+                            enable-iframe="true"
+                            iframe-src="https://httpbin.org/cookies"
+                            iframe-cookies='{"auth_token":"fixed-token-12345","user_id":"demo-user"}'
+                            iframe-method="cookie"&gt;
+                        &lt;/pcap-iframe-element&gt;
+                    </div>
+                </div>
+            `;
+        }
+
+        function createUrlParamsExample() {
+            const container = document.getElementById('demo-container');
+            container.innerHTML = `
+                <h4>URL 参数传递示例</h4>
+                <div style="border: 1px solid #ddd; padding: 15px; border-radius: 4px; margin: 10px 0;">
+                    <p><strong>配置：</strong> URL 参数传递方式</p>
+                    <p><strong>效果：</strong> Cookie 数据会作为 URL 参数添加到 iframe src</p>
+                    <div style="background: #f8f9fa; padding: 10px; border-radius: 4px; font-family: monospace; font-size: 12px;">
+                        实际 URL: https://httpbin.org/cookies?session_id=abc123&api_key=key456
+                    </div>
+                </div>
+            `;
+        }
+
+        function createPostMessageExample() {
+            const container = document.getElementById('demo-container');
+            container.innerHTML = `
+                <h4>PostMessage 通信示例</h4>
+                <div style="border: 1px solid #ddd; padding: 15px; border-radius: 4px; margin: 10px 0;">
+                    <p><strong>配置：</strong> PostMessage 跨域通信方式</p>
+                    <p><strong>特点：</strong> 适用于跨域场景，需要 iframe 内部配合接收脚本</p>
+                    <div style="background: #f8f9fa; padding: 10px; border-radius: 4px; font-family: monospace; font-size: 12px;">
+                        消息格式: { type: 'IFRAME_COOKIE_DATA', cookies: [...], timestamp: ... }
+                    </div>
+                </div>
+            `;
+        }
+
+        function updateCookies() {
+            const container = document.getElementById('demo-container');
+            container.innerHTML = `
+                <h4>动态更新 Cookie</h4>
+                <div style="border: 1px solid #ddd; padding: 15px; border-radius: 4px; margin: 10px 0;">
+                    <p>通过 JavaScript API 动态更新 cookie：</p>
+                    <div style="background: #f8f9fa; padding: 10px; border-radius: 4px; font-family: monospace; font-size: 12px;">
+                        element.setIframeCookie('new_token', 'updated-value-' + Date.now());
+                    </div>
+                    <p style="color: green;">✓ Cookie 已更新</p>
+                </div>
+            `;
+        }
+
+        function showCurrentCookies() {
+            const cookies = document.cookie;
+            const container = document.getElementById('demo-container');
+            container.innerHTML = `
+                <h4>当前页面 Cookies</h4>
+                <div style="border: 1px solid #ddd; padding: 15px; border-radius: 4px; margin: 10px 0;">
+                    <div style="background: #f8f9fa; padding: 10px; border-radius: 4px; font-family: monospace; font-size: 12px;">
+                        ${cookies || '暂无 cookies'}
+                    </div>
+                </div>
+            `;
+        }
+
+        function clearAllExamples() {
+            const container = document.getElementById('demo-container');
+            container.innerHTML = '<p style="color: #666; font-style: italic;">演示区域已清空</p>';
+        }
+
+        // 页面加载完成后显示当前 cookies
+        document.addEventListener('DOMContentLoaded', function() {
+            showCurrentCookies();
+        });
+    </script>
+</body>
+</html>

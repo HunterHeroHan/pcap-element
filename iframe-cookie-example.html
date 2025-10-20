@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>iframe 固定 Cookie 设置示例</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        .iframe-container {
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            overflow: hidden;
+            margin: 20px 0;
+        }
+        iframe {
+            width: 100%;
+            height: 400px;
+            border: none;
+        }
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin: 15px 0;
+            flex-wrap: wrap;
+        }
+        button {
+            padding: 10px 20px;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        button:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+        }
+        .cookie-info {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 4px;
+            margin: 10px 0;
+            border-left: 4px solid #007bff;
+        }
+        .code-block {
+            background: #f4f4f4;
+            padding: 15px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            overflow-x: auto;
+            margin: 10px 0;
+        }
+        .warning {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            color: #856404;
+            padding: 12px;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+        .method-section {
+            margin: 30px 0;
+            padding: 20px;
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+        }
+        .method-title {
+            color: #495057;
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            border-bottom: 2px solid #007bff;
+            padding-bottom: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>iframe 固定 Cookie 设置方案</h1>
+        <p>本示例演示了几种为 iframe 设置固定 cookie 的方法，供引用的 URL 使用。</p>
+        
+        <div class="warning">
+            <strong>注意：</strong> 由于浏览器的同源策略和安全限制，某些方法可能在不同域名间不起作用。
+            建议在同域或配置了适当 CORS 策略的环境中测试。
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="method-section">
+            <div class="method-title">方法一：通过 URL 参数传递认证信息</div>
+            <p>最简单和兼容性最好的方法是将认证信息作为 URL 参数传递给 iframe。</p>
+            
+            <div class="controls">
+                <button onclick="setIframeWithParams()">设置带参数的 iframe</button>
+                <button onclick="clearIframe()">清空 iframe</button>
+            </div>
+            
+            <div class="code-block">
+// 通过 URL 参数传递认证信息
+function setIframeWithParams() {
+    const iframe = document.getElementById('demo-iframe');
+    const baseUrl = 'https://httpbin.org/cookies';
+    const params = new URLSearchParams({
+        'auth_token': 'fixed-token-12345',
+        'user_id': 'demo-user',
+        'session_id': 'session-abc123'
+    });
+    iframe.src = `${baseUrl}?${params.toString()}`;
+}
+            </div>
+        </div>
+
+        <div class="method-section">
+            <div class="method-title">方法二：设置主域 Cookie（同域情况）</div>
+            <p>如果 iframe 和父页面在同一域名下，可以直接设置 cookie。</p>
+            
+            <div class="controls">
+                <button onclick="setMainDomainCookies()">设置主域 Cookie</button>
+                <button onclick="showCurrentCookies()">显示当前 Cookie</button>
+            </div>
+            
+            <div class="code-block">
+// 为主域设置固定 cookie
+function setMainDomainCookies() {
+    // 设置多个固定 cookie
+    document.cookie = "auth_token=fixed-token-12345; path=/; max-age=3600";
+    document.cookie = "user_id=demo-user; path=/; max-age=3600";
+    document.cookie = "session_id=session-abc123; path=/; max-age=3600";
+    document.cookie = "app_version=1.0.0; path=/; max-age=3600";
+    
+    console.log('已设置固定 cookies');
+    showCurrentCookies();
+}
+            </div>
+        </div>
+
+        <div class="method-section">
+            <div class="method-title">方法三：通过 postMessage 通信</div>
+            <p>使用 postMessage API 在父页面和 iframe 之间传递认证信息。</p>
+            
+            <div class="controls">
+                <button onclick="setupPostMessageIframe()">设置 postMessage iframe</button>
+                <button onclick="sendAuthDataToIframe()">发送认证数据到 iframe</button>
+            </div>
+            
+            <div class="code-block">
+// 通过 postMessage 发送认证数据
+function sendAuthDataToIframe() {
+    const iframe = document.getElementById('demo-iframe');
+    const authData = {
+        type: 'AUTH_DATA',
+        token: 'fixed-token-12345',
+        userId: 'demo-user',
+        sessionId: 'session-abc123',
+        timestamp: Date.now()
+    };
+    
+    if (iframe && iframe.contentWindow) {
+        iframe.contentWindow.postMessage(authData, '*');
+        console.log('已发送认证数据到 iframe');
+    }
+}
+
+// iframe 内部接收数据的代码
+window.addEventListener('message', function(event) {
+    if (event.data.type === 'AUTH_DATA') {
+        // 在 iframe 内设置 cookie 或使用认证数据
+        console.log('收到认证数据:', event.data);
+        // 可以将数据存储到 localStorage 或设置为 cookie
+        localStorage.setItem('auth_token', event.data.token);
+    }
+});
+            </div>
+        </div>
+
+        <div class="method-section">
+            <div class="method-title">方法四：使用自定义 Web Component</div>
+            <p>创建一个自定义组件来管理 iframe 和 cookie 设置。</p>
+            
+            <div class="controls">
+                <button onclick="createCustomIframeComponent()">创建自定义组件</button>
+            </div>
+            
+            <div class="code-block">
+// 自定义 iframe 组件，集成 cookie 管理
+class CookieIframe extends HTMLElement {
+    constructor() {
+        super();
+        this.attachShadow({ mode: 'open' });
+    }
+    
+    connectedCallback() {
+        this.render();
+        this.setCookies();
+    }
+    
+    setCookies() {
+        const cookies = this.getAttribute('cookies');
+        if (cookies) {
+            const cookieData = JSON.parse(cookies);
+            Object.entries(cookieData).forEach(([key, value]) => {
+                document.cookie = `${key}=${value}; path=/; max-age=3600`;
+            });
+        }
+    }
+    
+    render() {
+        const src = this.getAttribute('src') || '';
+        this.shadowRoot.innerHTML = `
+            &lt;style&gt;
+                iframe { width: 100%; height: 400px; border: none; }
+            &lt;/style&gt;
+            &lt;iframe src="${src}"&gt;&lt;/iframe&gt;
+        `;
+    }
+}
+
+customElements.define('cookie-iframe', CookieIframe);
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <h3>演示区域</h3>
+        <div class="iframe-container">
+            <iframe id="demo-iframe" src="about:blank"></iframe>
+        </div>
+        
+        <div class="cookie-info">
+            <h4>当前页面 Cookies:</h4>
+            <div id="cookie-display">点击"显示当前 Cookie"按钮查看</div>
+        </div>
+    </div>
+
+    <script>
+        // 方法一：通过 URL 参数传递认证信息
+        function setIframeWithParams() {
+            const iframe = document.getElementById('demo-iframe');
+            const baseUrl = 'https://httpbin.org/cookies';
+            const params = new URLSearchParams({
+                'auth_token': 'fixed-token-12345',
+                'user_id': 'demo-user',
+                'session_id': 'session-abc123'
+            });
+            iframe.src = `${baseUrl}?${params.toString()}`;
+            console.log('已设置带参数的 iframe URL');
+        }
+
+        // 清空 iframe
+        function clearIframe() {
+            const iframe = document.getElementById('demo-iframe');
+            iframe.src = 'about:blank';
+        }
+
+        // 方法二：设置主域 Cookie
+        function setMainDomainCookies() {
+            // 设置多个固定 cookie
+            document.cookie = "auth_token=fixed-token-12345; path=/; max-age=3600; SameSite=Lax";
+            document.cookie = "user_id=demo-user; path=/; max-age=3600; SameSite=Lax";
+            document.cookie = "session_id=session-abc123; path=/; max-age=3600; SameSite=Lax";
+            document.cookie = "app_version=1.0.0; path=/; max-age=3600; SameSite=Lax";
+            
+            console.log('已设置固定 cookies');
+            showCurrentCookies();
+        }
+
+        // 显示当前 cookies
+        function showCurrentCookies() {
+            const cookies = document.cookie;
+            const cookieDisplay = document.getElementById('cookie-display');
+            if (cookies) {
+                const cookieList = cookies.split(';').map(cookie => {
+                    const [name, value] = cookie.trim().split('=');
+                    return `<div><strong>${name}:</strong> ${value}</div>`;
+                }).join('');
+                cookieDisplay.innerHTML = cookieList;
+            } else {
+                cookieDisplay.innerHTML = '暂无 cookies';
+            }
+        }
+
+        // 方法三：设置 postMessage iframe
+        function setupPostMessageIframe() {
+            const iframe = document.getElementById('demo-iframe');
+            // 这里使用一个简单的 HTML 页面作为示例
+            const htmlContent = `
+                <!DOCTYPE html>
+                <html>
+                <head><title>iframe 内容</title></head>
+                <body>
+                    <h3>iframe 内容页面</h3>
+                    <p>等待接收认证数据...</p>
+                    <div id="auth-info"></div>
+                    <script>
+                        window.addEventListener('message', function(event) {
+                            if (event.data.type === 'AUTH_DATA') {
+                                const authInfo = document.getElementById('auth-info');
+                                authInfo.innerHTML = '<h4>收到认证数据:</h4><pre>' + 
+                                    JSON.stringify(event.data, null, 2) + '</pre>';
+                                console.log('iframe 收到认证数据:', event.data);
+                            }
+                        });
+                    </script>
+                </body>
+                </html>
+            `;
+            const blob = new Blob([htmlContent], { type: 'text/html' });
+            iframe.src = URL.createObjectURL(blob);
+        }
+
+        // 发送认证数据到 iframe
+        function sendAuthDataToIframe() {
+            const iframe = document.getElementById('demo-iframe');
+            const authData = {
+                type: 'AUTH_DATA',
+                token: 'fixed-token-12345',
+                userId: 'demo-user',
+                sessionId: 'session-abc123',
+                timestamp: Date.now()
+            };
+            
+            if (iframe && iframe.contentWindow) {
+                // 等待 iframe 加载完成
+                setTimeout(() => {
+                    iframe.contentWindow.postMessage(authData, '*');
+                    console.log('已发送认证数据到 iframe');
+                }, 1000);
+            }
+        }
+
+        // 方法四：创建自定义组件
+        function createCustomIframeComponent() {
+            // 定义自定义 iframe 组件
+            class CookieIframe extends HTMLElement {
+                constructor() {
+                    super();
+                    this.attachShadow({ mode: 'open' });
+                }
+                
+                connectedCallback() {
+                    this.render();
+                    this.setCookies();
+                }
+                
+                setCookies() {
+                    const cookies = this.getAttribute('cookies');
+                    if (cookies) {
+                        try {
+                            const cookieData = JSON.parse(cookies);
+                            Object.entries(cookieData).forEach(([key, value]) => {
+                                document.cookie = `${key}=${value}; path=/; max-age=3600; SameSite=Lax`;
+                            });
+                            console.log('自定义组件已设置 cookies:', cookieData);
+                        } catch (e) {
+                            console.error('解析 cookie 数据失败:', e);
+                        }
+                    }
+                }
+                
+                render() {
+                    const src = this.getAttribute('src') || 'about:blank';
+                    this.shadowRoot.innerHTML = `
+                        <style>
+                            iframe { 
+                                width: 100%; 
+                                height: 400px; 
+                                border: 1px solid #ddd; 
+                                border-radius: 4px;
+                            }
+                        </style>
+                        <iframe src="${src}"></iframe>
+                    `;
+                }
+            }
+
+            // 注册自定义元素
+            if (!customElements.get('cookie-iframe')) {
+                customElements.define('cookie-iframe', CookieIframe);
+            }
+
+            // 创建并插入自定义组件
+            const container = document.querySelector('.iframe-container');
+            container.innerHTML = `
+                <cookie-iframe 
+                    src="https://httpbin.org/cookies"
+                    cookies='{"auth_token":"fixed-token-12345","user_id":"demo-user","session_id":"session-abc123"}'>
+                </cookie-iframe>
+            `;
+            
+            console.log('已创建自定义 iframe 组件');
+        }
+
+        // 页面加载时显示当前 cookies
+        document.addEventListener('DOMContentLoaded', function() {
+            showCurrentCookies();
+        });
+    </script>
+</body>
+</html>
