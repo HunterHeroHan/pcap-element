@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PCAP-Element iframe模式示例</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        .header h1 {
+            margin: 0 0 10px 0;
+            font-size: 2.5em;
+        }
+        .header p {
+            margin: 0;
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+        .content {
+            padding: 30px;
+        }
+        .section {
+            margin-bottom: 40px;
+            padding: 20px;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            background: #fafafa;
+        }
+        .section h2 {
+            margin-top: 0;
+            color: #333;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+        .example {
+            background: white;
+            padding: 20px;
+            border-radius: 6px;
+            margin: 15px 0;
+            border-left: 4px solid #667eea;
+        }
+        .code {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 4px;
+            font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+            font-size: 14px;
+            overflow-x: auto;
+            border: 1px solid #e9ecef;
+        }
+        .demo {
+            margin: 20px 0;
+            padding: 20px;
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+        }
+        .demo h3 {
+            margin-top: 0;
+            color: #555;
+        }
+        .note {
+            background: #e3f2fd;
+            border: 1px solid #2196f3;
+            border-radius: 4px;
+            padding: 15px;
+            margin: 15px 0;
+        }
+        .note strong {
+            color: #1976d2;
+        }
+        .warning {
+            background: #fff3e0;
+            border: 1px solid #ff9800;
+            border-radius: 4px;
+            padding: 15px;
+            margin: 15px 0;
+        }
+        .warning strong {
+            color: #f57c00;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔗 PCAP-Element iframe模式示例</h1>
+            <p>演示如何使用iframe模式加载PCAP文件并设置固定cookie</p>
+        </div>
+
+        <div class="content">
+            <!-- 基础iframe使用 -->
+            <div class="section">
+                <h2>1. 基础iframe模式</h2>
+                <p>使用iframe模式加载PCAP文件，适用于需要绕过CORS限制或需要特殊认证的场景。</p>
+                
+                <div class="example">
+                    <h3>HTML代码：</h3>
+                    <div class="code">
+&lt;pcap-element 
+  src="/path/to/your/file.pcap" 
+  useIframe="true"&gt;
+&lt;/pcap-element&gt;
+                    </div>
+                </div>
+
+                <div class="demo">
+                    <h3>演示效果：</h3>
+                    <pcap-element 
+                        src="https://example.com/sample.pcap" 
+                        useIframe="true"
+                        lang="zh-cn">
+                    </pcap-element>
+                </div>
+            </div>
+
+            <!-- Cookie设置示例 -->
+            <div class="section">
+                <h2>2. 设置固定Cookie</h2>
+                <p>为iframe设置固定的cookie，支持多种格式。这对于需要身份验证的PCAP文件访问非常有用。</p>
+                
+                <div class="example">
+                    <h3>HTML代码：</h3>
+                    <div class="code">
+&lt;pcap-element 
+  src="/api/pcap/secure-file.pcap" 
+  useIframe="true"
+  iframeCookies="sessionId=abc123; authToken=xyz789; userId=456"&gt;
+&lt;/pcap-element&gt;
+                    </div>
+                </div>
+
+                <div class="note">
+                    <strong>💡 提示：</strong> Cookie支持多种分隔格式：
+                    <ul>
+                        <li>分号分隔：<code>name1=value1; name2=value2</code></li>
+                        <li>换行分隔：<code>name1=value1\nname2=value2</code></li>
+                        <li>逗号分隔：<code>name1=value1,name2=value2</code></li>
+                    </ul>
+                </div>
+
+                <div class="demo">
+                    <h3>演示效果（带Cookie）：</h3>
+                    <pcap-element 
+                        src="https://api.example.com/secure.pcap" 
+                        useIframe="true"
+                        iframeCookies="sessionId=demo123; authToken=demo456"
+                        lang="zh-cn">
+                    </pcap-element>
+                </div>
+            </div>
+
+            <!-- 安全策略配置 -->
+            <div class="section">
+                <h2>3. 安全策略配置</h2>
+                <p>配置iframe的安全策略，包括sandbox、allow权限和referrer策略。</p>
+                
+                <div class="example">
+                    <h3>HTML代码：</h3>
+                    <div class="code">
+&lt;pcap-element 
+  src="/path/to/file.pcap" 
+  useIframe="true"
+  iframeCookies="sessionId=abc123"
+  iframeSandbox="allow-scripts allow-same-origin allow-forms"
+  iframeAllow="camera; microphone; geolocation"
+  iframeReferrerPolicy="no-referrer-when-downgrade"&gt;
+&lt;/pcap-element&gt;
+                    </div>
+                </div>
+
+                <div class="demo">
+                    <h3>演示效果（完整配置）：</h3>
+                    <pcap-element 
+                        src="https://secure.example.com/data.pcap" 
+                        useIframe="true"
+                        iframeCookies="sessionId=secure123; csrfToken=csrf456"
+                        iframeSandbox="allow-scripts allow-same-origin"
+                        iframeAllow=""
+                        iframeReferrerPolicy="strict-origin-when-cross-origin"
+                        lang="zh-cn">
+                    </pcap-element>
+                </div>
+            </div>
+
+            <!-- 实际应用场景 -->
+            <div class="section">
+                <h2>4. 实际应用场景</h2>
+                
+                <div class="example">
+                    <h3>场景1：企业内部系统</h3>
+                    <div class="code">
+&lt;!-- 企业内部需要认证的PCAP文件 --&gt;
+&lt;pcap-element 
+  src="https://internal.company.com/api/pcap/network-traffic.pcap" 
+  useIframe="true"
+  iframeCookies="JSESSIONID=internal123; X-Auth-Token=token456"
+  iframeSandbox="allow-scripts allow-same-origin"
+  lang="zh-cn"&gt;
+&lt;/pcap-element&gt;
+                    </div>
+                </div>
+
+                <div class="example">
+                    <h3>场景2：第三方API集成</h3>
+                    <div class="code">
+&lt;!-- 第三方API需要特殊认证 --&gt;
+&lt;pcap-element 
+  src="https://api.thirdparty.com/v1/pcap/download?id=12345" 
+  useIframe="true"
+  iframeCookies="apiKey=your-api-key; clientId=your-client-id"
+  iframeReferrerPolicy="strict-origin"
+  lang="en-us"&gt;
+&lt;/pcap-element&gt;
+                    </div>
+                </div>
+
+                <div class="example">
+                    <h3>场景3：跨域资源共享</h3>
+                    <div class="code">
+&lt;!-- 绕过CORS限制 --&gt;
+&lt;pcap-element 
+  src="https://external-service.com/files/analysis.pcap" 
+  useIframe="true"
+  iframeSandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+  iframeAllow="fullscreen"
+  lang="zh-cn"&gt;
+&lt;/pcap-element&gt;
+                    </div>
+                </div>
+            </div>
+
+            <!-- 注意事项 -->
+            <div class="section">
+                <h2>5. 注意事项</h2>
+                
+                <div class="warning">
+                    <strong>⚠️ 安全提醒：</strong>
+                    <ul>
+                        <li>iframe模式会加载外部内容，请确保来源可信</li>
+                        <li>Cookie信息会暴露在客户端，避免包含敏感信息</li>
+                        <li>合理配置sandbox属性，限制iframe权限</li>
+                        <li>考虑使用HTTPS确保传输安全</li>
+                    </ul>
+                </div>
+
+                <div class="note">
+                    <strong>💡 最佳实践：</strong>
+                    <ul>
+                        <li>优先使用同源PCAP文件，避免iframe模式</li>
+                        <li>仅在必要时使用iframe模式（如跨域、认证等）</li>
+                        <li>定期更新Cookie和认证信息</li>
+                        <li>监控iframe加载状态和错误</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 引入pcap-element库 -->
+    <script type="module" src="../../dist/pcap-element.esm.min.js"></script>
+</body>
+</html>

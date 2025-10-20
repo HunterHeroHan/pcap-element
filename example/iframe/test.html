@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PCAP-Element iframe测试</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f0f0f0;
+        }
+        .test-container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        .test-title {
+            color: #333;
+            border-bottom: 2px solid #007bff;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+        .test-controls {
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 4px;
+        }
+        .test-controls label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+        .test-controls input, .test-controls textarea, .test-controls select {
+            width: 100%;
+            padding: 8px;
+            margin-bottom: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        .test-controls button {
+            background: #007bff;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-right: 10px;
+        }
+        .test-controls button:hover {
+            background: #0056b3;
+        }
+        .demo-area {
+            border: 2px dashed #ccc;
+            padding: 20px;
+            min-height: 300px;
+            background: #fafafa;
+        }
+        .status {
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 4px;
+        }
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+    </style>
+</head>
+<body>
+    <div class="test-container">
+        <h1 class="test-title">PCAP-Element iframe模式测试</h1>
+        
+        <div class="test-controls">
+            <label for="srcInput">PCAP文件URL:</label>
+            <input type="text" id="srcInput" placeholder="https://example.com/file.pcap" value="https://www.cloudshark.org/captures/2c4d5e6f7890/download">
+            
+            <label for="useIframe">使用iframe模式:</label>
+            <select id="useIframe">
+                <option value="false">否 (直接加载)</option>
+                <option value="true">是 (iframe模式)</option>
+            </select>
+            
+            <label for="cookiesInput">Cookie设置:</label>
+            <textarea id="cookiesInput" placeholder="sessionId=abc123; authToken=xyz789" rows="3"></textarea>
+            
+            <label for="sandboxInput">Sandbox设置:</label>
+            <input type="text" id="sandboxInput" placeholder="allow-scripts allow-same-origin" value="allow-scripts allow-same-origin">
+            
+            <label for="allowInput">Allow权限:</label>
+            <input type="text" id="allowInput" placeholder="camera; microphone">
+            
+            <label for="referrerInput">Referrer策略:</label>
+            <select id="referrerInput">
+                <option value="no-referrer">no-referrer</option>
+                <option value="no-referrer-when-downgrade" selected>no-referrer-when-downgrade</option>
+                <option value="origin">origin</option>
+                <option value="origin-when-cross-origin">origin-when-cross-origin</option>
+                <option value="same-origin">same-origin</option>
+                <option value="strict-origin">strict-origin</option>
+                <option value="strict-origin-when-cross-origin">strict-origin-when-cross-origin</option>
+                <option value="unsafe-url">unsafe-url</option>
+            </select>
+            
+            <button onclick="updateDemo()">更新演示</button>
+            <button onclick="clearDemo()">清除</button>
+        </div>
+        
+        <div class="demo-area" id="demoArea">
+            <p>点击"更新演示"按钮开始测试...</p>
+        </div>
+        
+        <div id="status" class="status" style="display: none;"></div>
+    </div>
+
+    <!-- 引入pcap-element库 -->
+    <script type="module" src="../../dist/pcap-element.esm.min.js"></script>
+    
+    <script>
+        function updateDemo() {
+            const demoArea = document.getElementById('demoArea');
+            const status = document.getElementById('status');
+            
+            // 获取输入值
+            const src = document.getElementById('srcInput').value;
+            const useIframe = document.getElementById('useIframe').value === 'true';
+            const cookies = document.getElementById('cookiesInput').value;
+            const sandbox = document.getElementById('sandboxInput').value;
+            const allow = document.getElementById('allowInput').value;
+            const referrer = document.getElementById('referrerInput').value;
+            
+            if (!src) {
+                showStatus('请输入PCAP文件URL', 'error');
+                return;
+            }
+            
+            try {
+                // 清空演示区域
+                demoArea.innerHTML = '';
+                
+                // 创建pcap-element
+                const pcapElement = document.createElement('pcap-element');
+                pcapElement.setAttribute('src', src);
+                pcapElement.setAttribute('lang', 'zh-cn');
+                
+                if (useIframe) {
+                    pcapElement.setAttribute('useIframe', 'true');
+                    
+                    if (cookies) {
+                        pcapElement.setAttribute('iframeCookies', cookies);
+                    }
+                    
+                    if (sandbox) {
+                        pcapElement.setAttribute('iframeSandbox', sandbox);
+                    }
+                    
+                    if (allow) {
+                        pcapElement.setAttribute('iframeAllow', allow);
+                    }
+                    
+                    if (referrer) {
+                        pcapElement.setAttribute('iframeReferrerPolicy', referrer);
+                    }
+                }
+                
+                // 添加事件监听
+                pcapElement.addEventListener('load', () => {
+                    showStatus('PCAP文件加载成功', 'success');
+                });
+                
+                pcapElement.addEventListener('error', () => {
+                    showStatus('PCAP文件加载失败', 'error');
+                });
+                
+                // 添加到演示区域
+                demoArea.appendChild(pcapElement);
+                
+                showStatus('正在加载PCAP文件...', 'success');
+                
+            } catch (error) {
+                showStatus('创建演示时出错: ' + error.message, 'error');
+            }
+        }
+        
+        function clearDemo() {
+            const demoArea = document.getElementById('demoArea');
+            const status = document.getElementById('status');
+            
+            demoArea.innerHTML = '<p>点击"更新演示"按钮开始测试...</p>';
+            status.style.display = 'none';
+        }
+        
+        function showStatus(message, type) {
+            const status = document.getElementById('status');
+            status.textContent = message;
+            status.className = 'status ' + type;
+            status.style.display = 'block';
+        }
+        
+        // 页面加载完成后自动更新一次演示
+        window.addEventListener('load', () => {
+            setTimeout(updateDemo, 1000);
+        });
+    </script>
+</body>
+</html>

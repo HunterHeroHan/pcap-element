@@ -65,6 +65,25 @@ import 'pcap-element/dist/pcap-element.esm.min.js';
 
 <!-- 启用全屏按钮 -->
 <pcap-element src="/your-file.pcap" showFullscreenBtn></pcap-element>
+
+<!-- 使用iframe模式加载PCAP文件 -->
+<pcap-element src="/your-file.pcap" useIframe="true"></pcap-element>
+
+<!-- iframe模式 + 设置固定cookie -->
+<pcap-element 
+  src="/your-file.pcap" 
+  useIframe="true"
+  iframeCookies="sessionId=abc123; authToken=xyz789">
+</pcap-element>
+
+<!-- iframe模式 + 自定义sandbox和权限 -->
+<pcap-element 
+  src="/your-file.pcap" 
+  useIframe="true"
+  iframeCookies="sessionId=abc123"
+  iframeSandbox="allow-scripts allow-same-origin allow-forms"
+  iframeAllow="camera; microphone; geolocation">
+</pcap-element>
 ```
 
 ### 3. 支持CDN方式 | CDN Usage
@@ -87,6 +106,11 @@ import 'pcap-element/dist/pcap-element.esm.min.js';
 | enableHexToggle | boolean | false | 是否显示切换按钮（布尔属性，控制能否切换16进制/解析模式）|
 | showFullscreenBtn | boolean | false | 是否显示全屏按钮（布尔属性，显示右上角全屏/恢复按钮）|
 | useCanvas      | boolean | false    | 是否启用大文件canvas分段渲染（仅设置为'true'时生效） |
+| useIframe      | boolean | false    | 是否使用iframe模式加载PCAP文件（仅设置为'true'时生效） |
+| iframeCookies  | string  | -        | iframe模式下设置的固定cookie，支持多种格式（分号、换行、逗号分隔） |
+| iframeSandbox  | string  | allow-scripts allow-same-origin | iframe的sandbox属性，控制iframe的安全策略 |
+| iframeAllow    | string  | -        | iframe的allow属性，控制iframe的权限 |
+| iframeReferrerPolicy | string | no-referrer-when-downgrade | iframe的referrer策略 |
 
 ### 事件 | Events
 
@@ -208,9 +232,51 @@ import type { PcapPacket, PcapData } from 'pcap-element/dist/pcap-element.d.ts';
 
 - 使用`showFullscreenBtn`属性：`showFullscreenBtn`显示右上角全屏/恢复按钮，点击可切换全屏和普通模式
 
+### 7. 如何使用iframe模式？
+
+- 使用`useIframe="true"`属性以iframe方式加载PCAP文件，而不是直接获取。适用于：
+  - 需要身份验证的跨域请求
+  - 为引用的URL设置固定cookie
+  - 绕过CORS限制
+  - 从不同域名加载PCAP文件
+
+### 8. 如何为iframe设置cookie？
+
+- 使用`iframeCookies`属性为iframe设置固定cookie。支持多种格式：
+  - `"name1=value1; name2=value2"` (分号分隔)
+  - `"name1=value1\nname2=value2"` (换行分隔)
+  - `"name1=value1,name2=value2"` (逗号分隔)
+
+### 9. 如何配置iframe安全策略？
+
+- 使用`iframeSandbox`控制iframe安全策略（默认："allow-scripts allow-same-origin"）
+- 使用`iframeAllow`指定iframe权限（如："camera; microphone"）
+- 使用`iframeReferrerPolicy`控制发送请求时的referrer信息
+
 ### 6. How to show the fullscreen button?
 
 - Use the `showFullscreenBtn` attribute: `showFullscreenBtn` shows the fullscreen/exit button at the top right, allowing users to toggle fullscreen mode.
+
+### 7. How to use iframe mode?
+
+- Use the `useIframe="true"` attribute to load PCAP files in an iframe instead of directly fetching them. This is useful for:
+  - Cross-origin requests that require authentication
+  - Setting fixed cookies for the referenced URL
+  - Bypassing CORS restrictions
+  - Loading PCAP files from different domains
+
+### 8. How to set cookies for iframe?
+
+- Use the `iframeCookies` attribute to set fixed cookies for the iframe. Supports multiple formats:
+  - `"name1=value1; name2=value2"` (semicolon separated)
+  - `"name1=value1\nname2=value2"` (newline separated)  
+  - `"name1=value1,name2=value2"` (comma separated)
+
+### 9. How to configure iframe security?
+
+- Use `iframeSandbox` to control iframe security policy (default: "allow-scripts allow-same-origin")
+- Use `iframeAllow` to specify iframe permissions (e.g., "camera; microphone")
+- Use `iframeReferrerPolicy` to control referrer information sent with requests
 
 ## 🤝 贡献 | Contributing
 
